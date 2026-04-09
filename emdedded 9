@@ -1,0 +1,66 @@
+#include <SoftwareSerial.h>
+
+#define trigPin 9
+#define echoPin 10
+#define buzzer 8
+
+SoftwareSerial gsm(7, 6); // RX, TX
+
+long duration;
+int distance;
+
+void setup() {
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  pinMode(buzzer, OUTPUT);
+
+  Serial.begin(9600);
+  gsm.begin(9600);
+
+  Serial.println("Railway Crack Detection System");
+}
+
+void loop() {
+  // Trigger ultrasonic pulse
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  // Read echo
+  duration = pulseIn(echoPin, HIGH);
+  distance = duration * 0.034 / 2;
+
+  Serial.print("Distance: ");
+  Serial.println(distance);
+
+  // Condition for crack detection
+  if (distance > 15) {  // threshold (adjust as needed)
+    Serial.println("Crack Detected!");
+
+    digitalWrite(buzzer, HIGH);
+
+    sendSMS();
+
+    delay(5000); // avoid multiple SMS
+  } else {
+    digitalWrite(buzzer, LOW);
+  }
+
+  delay(1000);
+}
+
+void sendSMS() {
+  gsm.println("AT+CMGF=1"); // Text mode
+  delay(1000);
+
+  gsm.println("AT+CMGS=\"+91XXXXXXXXXX\""); // Replace with phone number
+  delay(1000);
+
+  gsm.println("Alert! Crack detected on railway track.");
+  delay(1000);
+
+  gsm.write(26); // CTRL+Z to send
+  delay(3000);
+}
